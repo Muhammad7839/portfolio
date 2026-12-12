@@ -3343,6 +3343,43 @@ body.command-open {
   transform: translateY(-1px);
 }
 
+/* === Sky scene =====================================================
+   One universe across every page. The live sky (site-cosmos.js) or its
+   static fallback (site-galaxy.js) stays at the back; everything here is
+   painted once and never animated, so it costs a single composited layer and
+   some static raster, and reduced-motion visitors get the same full scene.
+   Nothing here brightens the area behind running text: colour sits at the
+   edges and the horizon, and the vignette only darkens. */
+html {
+  --sky-rim: 0.07;
+  --sky-horizon: 0.09;
+}
+
+/* The home page is the vista: a brighter horizon under the hero. */
+html:has(body.home-page) {
+  --sky-rim: 0.1;
+  --sky-horizon: 0.12;
+}
+
+html::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0; /* after the sky canvases in paint order, under #main (z 1) */
+  pointer-events: none;
+  background:
+    radial-gradient(130% 95% at 50% 42%, transparent 50%, rgba(0, 0, 0, 0.5) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E %3Cfilter id='n' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E %3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.6 -0.72'/%3E%3C/filter%3E %3Crect width='180' height='180' filter='url(%23n)' opacity='0.15'/%3E%3C/svg%3E"),
+    radial-gradient(150% 62% at 50% 128%, transparent 64%, rgba(140, 241, 213, var(--sky-rim)) 69.4%, rgba(125, 167, 255, calc(var(--sky-rim) * 0.6)) 70.6%, transparent 74%),
+    radial-gradient(120% 55% at 50% 122%, rgba(125, 167, 255, var(--sky-horizon)), transparent 70%),
+    radial-gradient(46% 40% at 86% 6%, rgba(125, 167, 255, 0.06), transparent 70%),
+    radial-gradient(40% 34% at 34% -4%, rgba(140, 241, 213, 0.04), transparent 72%);
+  background-size: auto, 180px 180px, auto, auto, auto, auto;
+  /* Its own layer, so scrolling only moves the page over a finished picture
+     instead of repainting gradients and grain under it. */
+  will-change: transform;
+}
+
 /* === Mobile atmosphere ==============================================
    Phones can't show the pointer parallax or the rocket cursor, and the
    canvas starfield reads faint on a small bright screen. This layer gives
@@ -3362,7 +3399,7 @@ body.command-open {
     background:
       radial-gradient(38% 30% at 20% 16%, rgba(125, 249, 208, 0.12), transparent 70%),
       radial-gradient(44% 34% at 84% 24%, rgba(86, 181, 255, 0.11), transparent 72%),
-      radial-gradient(66% 50% at 50% 92%, rgba(150, 130, 255, 0.09), transparent 76%);
+      radial-gradient(66% 50% at 50% 92%, rgba(125, 167, 255, 0.09), transparent 76%);
     animation: mobileNebulaDrift 30s ease-in-out infinite alternate;
   }
 
