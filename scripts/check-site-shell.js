@@ -494,8 +494,9 @@ const moreProjects = projectsHtml.slice(projectsHtml.indexOf('<details class="mo
 const moreProjectCount = (moreProjects.match(/<article class="spotlight-card/g) || []).length;
 assert(moreProjects.includes(`More projects — ${moreProjectCount} additional builds`), 'project disclosure should describe its contents');
 const topProjectSection = projectsHtml.slice(0, projectsHtml.indexOf('<details class="more-projects">'));
+const topProjectCount = (topProjectSection.match(/<article class="spotlight-card/g) || []).length;
 ['Role', 'Built', 'Verified'].forEach((label) => {
-  assert((topProjectSection.match(new RegExp(`<dt>${label}<\\/dt>`, 'g')) || []).length === 4, `top four projects should each use ${label}`);
+  assert((topProjectSection.match(new RegExp(`<dt>${label}<\\/dt>`, 'g')) || []).length === topProjectCount, `every top project should use ${label}`);
 });
 
 const resumeHtml = read('resume.html');
