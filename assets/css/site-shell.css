@@ -65,6 +65,12 @@
   --site-sidebar-width: 260px;
   --site-content-offset: 284px;
   --site-mobile-nav-height: 4.9rem;
+  /* One motion vocabulary for the whole site. Quick feedback for hovers and
+     presses, a calm curve for anything that arrives. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-fast: 160ms;
+  --motion-base: 240ms;
+  --motion-reveal: 620ms;
 }
 
 html {
@@ -167,7 +173,7 @@ a {
   font-weight: 700;
   text-decoration: none;
   transform: translateY(-160%);
-  transition: transform 0.18s ease;
+  transition: transform var(--motion-fast) var(--ease-out);
 }
 
 .skip-link:focus {
@@ -266,11 +272,11 @@ a {
   line-height: 1.2;
   text-decoration: none;
   transition:
-    transform 0.22s ease,
-    color 0.22s ease,
-    border-color 0.22s ease,
-    background 0.22s ease,
-    box-shadow 0.22s ease;
+    transform var(--motion-base) var(--ease-out),
+    color var(--motion-base) var(--ease-out),
+    border-color var(--motion-base) var(--ease-out),
+    background var(--motion-base) var(--ease-out),
+    box-shadow var(--motion-base) var(--ease-out);
 }
 
 .site-nav-link::after {
@@ -279,7 +285,7 @@ a {
   height: 0.48rem;
   border-radius: 50%;
   background: transparent;
-  transition: background 0.22s ease, box-shadow 0.22s ease;
+  transition: background var(--motion-base) var(--ease-out), box-shadow var(--motion-base) var(--ease-out);
 }
 
 .site-nav-link:hover,
@@ -330,10 +336,10 @@ a {
   color: var(--site-muted);
   text-decoration: none;
   transition:
-    transform 0.22s ease,
-    color 0.22s ease,
-    border-color 0.22s ease,
-    background 0.22s ease;
+    transform var(--motion-base) var(--ease-out),
+    color var(--motion-base) var(--ease-out),
+    border-color var(--motion-base) var(--ease-out),
+    background var(--motion-base) var(--ease-out);
 }
 
 .site-nav-github::after {
@@ -353,7 +359,7 @@ a {
   opacity: 0;
   pointer-events: none;
   transform: translate(-6px, -50%);
-  transition: opacity 0.18s ease, transform 0.18s ease;
+  transition: opacity var(--motion-fast) var(--ease-out), transform var(--motion-fast) var(--ease-out);
 }
 
 .site-nav-github:hover,
@@ -583,7 +589,7 @@ html[data-cosmos="on"]::view-transition-new(page-content) {
 }
 
 body.portfolio-page {
-  transition: opacity 0.18s ease, transform 0.18s ease;
+  transition: opacity var(--motion-fast) var(--ease-out), transform var(--motion-fast) var(--ease-out);
 }
 
 body.portfolio-page.page-transitioning {
@@ -834,11 +840,11 @@ body.portfolio-page #main > * {
   font-weight: 700;
   text-decoration: none;
   transition:
-    transform 0.22s ease,
-    border-color 0.22s ease,
-    background 0.22s ease,
-    color 0.22s ease,
-    box-shadow 0.22s ease;
+    transform var(--motion-base) var(--ease-out),
+    border-color var(--motion-base) var(--ease-out),
+    background var(--motion-base) var(--ease-out),
+    color var(--motion-base) var(--ease-out),
+    box-shadow var(--motion-base) var(--ease-out);
 }
 
 .button-link {
@@ -872,7 +878,37 @@ body.portfolio-page #main > * {
   color: var(--site-accent);
   font-weight: 700;
   text-decoration: none;
-  transition: transform 0.22s ease, color 0.22s ease;
+  transition: transform var(--motion-base) var(--ease-out), color var(--motion-base) var(--ease-out);
+}
+
+/* Font Awesome arrives after first paint (it loads async from a CDN), so an
+   empty <i> used to have no width and the buttons grew when the glyphs
+   landed. Reserving the box keeps the hero buttons still on load. */
+.button-link > i,
+.button-link-secondary > i {
+  display: inline-block;
+  flex: none;
+  width: 1em;
+  text-align: center;
+}
+
+/* Press feedback: a quick settle under the finger or click, so a tap reads
+   as received before the next page arrives. */
+.button-link:active,
+.button-link-secondary:active {
+  transform: translateY(0) scale(0.98);
+  transition-duration: var(--motion-fast);
+}
+
+/* The arrow leads the way on hover instead of the whole link sliding. */
+.text-link > span[aria-hidden="true"] {
+  display: inline-block;
+  transition: transform var(--motion-base) var(--ease-out);
+}
+
+.text-link:hover > span[aria-hidden="true"],
+.text-link:focus-visible > span[aria-hidden="true"] {
+  transform: translateX(3px);
 }
 
 .home-shell {
@@ -1253,25 +1289,24 @@ body.portfolio-page .mobile-nav-close {
   }
 }
 
+/* Scroll reveal. A short rise and a fade, no scale: scaling a block of text
+   makes the browser rasterise it soft and then re-sharpen it at the end,
+   which reads as a shimmer. The transition is only present while .reveal-in
+   is on (site-motion.js removes it when the entrance ends), so it never
+   slows down the hover transitions the same cards use afterwards. */
 .has-js .reveal-pending {
   opacity: 0;
-  transform: translateY(16px) scale(0.986);
+  transform: translate3d(0, 18px, 0);
 }
 
-.has-js [data-reveal],
-.has-js .spotlight-card,
-.has-js .quick-card,
-.has-js .timeline-card,
-.has-js .skill-card,
-.has-js .contact-card,
-.has-js .info-card,
-.has-js .credibility-item {
-  transition: opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1), transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+.has-js .reveal-in {
+  transition:
+    opacity var(--motion-reveal) var(--ease-out) var(--reveal-delay, 0ms),
+    transform var(--motion-reveal) var(--ease-out) var(--reveal-delay, 0ms);
 }
 
 .has-js .reveal-visible {
   opacity: 1;
-  transform: translateY(0) scale(1);
 }
 
 /* Scroll progress indicator */
@@ -1410,7 +1445,7 @@ body.portfolio-page .mobile-nav-close {
     background: rgba(3, 8, 17, 0.55);
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.24s ease;
+    transition: opacity var(--motion-base) var(--ease-out);
     z-index: 1100;
   }
 
@@ -1428,7 +1463,7 @@ body.portfolio-page .mobile-nav-close {
     background: rgba(7, 14, 27, 0.96);
     box-shadow: -24px 0 48px rgba(0, 0, 0, 0.38);
     transform: translateX(110%);
-    transition: transform 0.24s ease;
+    transition: transform var(--motion-base) var(--ease-out);
     z-index: 1150;
     overflow-y: auto;
   }
@@ -1598,6 +1633,7 @@ body.portfolio-page .mobile-nav-close {
 
 .credibility-item strong {
   color: var(--site-accent);
+  font-variant-numeric: tabular-nums;
   font-family: var(--site-display);
   font-size: clamp(1.75rem, 3vw, 2.5rem);
   letter-spacing: -0.05em;
@@ -1749,9 +1785,9 @@ body.portfolio-page .mobile-nav-close {
   .skill-card,
   .info-card {
     transition:
-      transform 0.22s ease,
-      border-color 0.22s ease,
-      box-shadow 0.22s ease;
+      transform var(--motion-base) var(--ease-out),
+      border-color var(--motion-base) var(--ease-out),
+      box-shadow var(--motion-base) var(--ease-out);
   }
 
   .spotlight-card:hover,
@@ -1787,7 +1823,7 @@ body[data-custom-cursor] :is(iframe, embed, object, canvas) {
   height: 36px;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.16s ease;
+  transition: opacity var(--motion-fast) var(--ease-out);
   will-change: transform;
 }
 
@@ -1806,7 +1842,7 @@ body[data-custom-cursor] :is(iframe, embed, object, canvas) {
   border-radius: 50%;
   opacity: 0;
   pointer-events: none;
-  transition: scale 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+  transition: scale var(--motion-fast) var(--ease-out), border-color var(--motion-fast) var(--ease-out), box-shadow var(--motion-fast) var(--ease-out), opacity var(--motion-fast) var(--ease-out);
   will-change: transform;
 }
 
@@ -1839,7 +1875,7 @@ body[data-custom-cursor] :is(iframe, embed, object, canvas) {
   color: #ffffff;
   filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.4));
   transform: translate(-50%, -50%) rotate(var(--ship-rotation, 45deg));
-  transition: transform 0.12s linear, scale 0.18s ease;
+  transition: transform 0.12s linear, scale var(--motion-fast) var(--ease-out);
 }
 
 .site-cursor-halo[data-state="action"] .cursor-spacecraft,
@@ -1973,6 +2009,10 @@ html.lenis body {
   cursor: pointer;
 }
 
+.more-projects > summary {
+  transition: border-color var(--motion-base) var(--ease-out), color var(--motion-base) var(--ease-out);
+}
+
 .more-projects > summary:hover,
 .more-projects > summary:focus-visible {
   border-color: rgba(140, 241, 213, 0.42);
@@ -2101,7 +2141,7 @@ body[data-mode="debug"] :is(.content-panel, .hero-panel, .info-card, .spotlight-
 .achievement-toast.is-leaving {
   opacity: 0;
   transform: translateY(8px);
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  transition: opacity var(--motion-base) var(--ease-out), transform var(--motion-base) var(--ease-out);
 }
 
 @media screen and (max-width: 1100px) {
@@ -2369,7 +2409,7 @@ body[data-mode="debug"] :is(.content-panel, .hero-panel, .info-card, .spotlight-
   border-radius: 50%;
   border: 1px dashed rgba(140, 241, 213, 0.4);
   opacity: 0;
-  transition: opacity 0.2s ease;
+  transition: opacity var(--motion-base) var(--ease-out);
   animation: cursorReticleSpin 6s linear infinite;
 }
 
@@ -2463,7 +2503,7 @@ body[data-mode="debug"] :is(.content-panel, .hero-panel, .info-card, .spotlight-
   background: rgba(140, 241, 213, 0.1);
   font-size: 0.85rem;
   font-weight: 600;
-  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+  transition: background var(--motion-base) var(--ease-out), border-color var(--motion-base) var(--ease-out), transform var(--motion-base) var(--ease-out);
 }
 
 .timeline-card .inline-links .text-link:hover,
@@ -2572,7 +2612,7 @@ body[data-mode="debug"] :is(.content-panel, .hero-panel, .info-card, .spotlight-
 .constellation.is-ready {
   opacity: 1;
   transform: translateY(0);
-  transition: opacity 0.7s ease, transform 0.7s ease;
+  transition: opacity var(--motion-reveal) var(--ease-out), transform var(--motion-reveal) var(--ease-out);
 }
 
 .constellation-caption {
@@ -2603,7 +2643,7 @@ body[data-mode="debug"] :is(.content-panel, .hero-panel, .info-card, .spotlight-
 .constellation-lines line {
   stroke: rgba(140, 241, 213, 0.16);
   stroke-width: 1;
-  transition: stroke 0.25s ease, stroke-width 0.25s ease;
+  transition: stroke var(--motion-base) var(--ease-out), stroke-width var(--motion-base) var(--ease-out);
 }
 
 .constellation-svg.has-active .constellation-lines line {
@@ -2617,7 +2657,7 @@ body[data-mode="debug"] :is(.content-panel, .hero-panel, .info-card, .spotlight-
 
 .constellation-node {
   cursor: pointer;
-  transition: opacity 0.25s ease;
+  transition: opacity var(--motion-base) var(--ease-out);
 }
 
 .constellation-svg.has-active .constellation-node:not(.is-active) {
@@ -2626,12 +2666,12 @@ body[data-mode="debug"] :is(.content-panel, .hero-panel, .info-card, .spotlight-
 
 .node-glow {
   fill: rgba(140, 241, 213, 0.1);
-  transition: fill 0.25s ease;
+  transition: fill var(--motion-base) var(--ease-out);
 }
 
 .node-core {
   fill: #cfeee6;
-  transition: fill 0.25s ease;
+  transition: fill var(--motion-base) var(--ease-out);
   animation: nodeTwinkle 3.4s ease-in-out infinite;
 }
 
@@ -2646,7 +2686,7 @@ body[data-mode="debug"] :is(.content-panel, .hero-panel, .info-card, .spotlight-
   font-weight: 600;
   opacity: 0.5;
   pointer-events: none;
-  transition: opacity 0.25s ease, fill 0.25s ease;
+  transition: opacity var(--motion-base) var(--ease-out), fill var(--motion-base) var(--ease-out);
 }
 
 .constellation-node.is-bright .node-label {
@@ -2715,7 +2755,7 @@ body[data-mode="debug"] :is(.content-panel, .hero-panel, .info-card, .spotlight-
 
 .gh-panel.is-ready {
   opacity: 1;
-  transition: opacity 0.5s ease;
+  transition: opacity var(--motion-reveal) var(--ease-out);
 }
 
 .gh-head {
@@ -2783,7 +2823,7 @@ body[data-mode="debug"] :is(.content-panel, .hero-panel, .info-card, .spotlight-
   cursor: default;
   animation: nodeTwinkle 3s ease-in-out infinite;
   animation-delay: calc(var(--i) * 0.18s);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition: transform var(--motion-base) var(--ease-out), box-shadow var(--motion-base) var(--ease-out);
 }
 
 .gh-star:hover,
@@ -2811,7 +2851,7 @@ body[data-mode="debug"] :is(.content-panel, .hero-panel, .info-card, .spotlight-
   white-space: normal;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.18s ease;
+  transition: opacity var(--motion-fast) var(--ease-out);
   z-index: 5;
 }
 
@@ -2837,7 +2877,7 @@ body[data-mode="debug"] :is(.content-panel, .hero-panel, .info-card, .spotlight-
   border-top: 1px solid rgba(255, 255, 255, 0.06);
   color: var(--site-muted);
   text-decoration: none;
-  transition: color 0.2s ease;
+  transition: color var(--motion-base) var(--ease-out);
 }
 
 .gh-log a:hover {
@@ -2899,7 +2939,7 @@ body[data-mode="debug"] :is(.content-panel, .hero-panel, .info-card, .spotlight-
   font-weight: 600;
   cursor: pointer;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
-  transition: color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+  transition: color var(--motion-base) var(--ease-out), border-color var(--motion-base) var(--ease-out), transform var(--motion-base) var(--ease-out);
 }
 
 .command-trigger:hover,
@@ -2930,7 +2970,7 @@ body[data-mode="debug"] :is(.content-panel, .hero-panel, .info-card, .spotlight-
   background: rgba(2, 4, 9, 0.62);
   backdrop-filter: blur(6px);
   opacity: 0;
-  transition: opacity 0.18s ease;
+  transition: opacity var(--motion-fast) var(--ease-out);
 }
 
 .command-overlay.is-open {
@@ -2946,7 +2986,7 @@ body[data-mode="debug"] :is(.content-panel, .hero-panel, .info-card, .spotlight-
   box-shadow: 0 40px 120px rgba(0, 0, 0, 0.6);
   overflow: hidden;
   transform: translateY(-8px) scale(0.99);
-  transition: transform 0.18s ease;
+  transition: transform var(--motion-fast) var(--ease-out);
 }
 
 .command-overlay.is-open .command-panel {
@@ -3060,7 +3100,7 @@ body[data-mode="debug"] :is(.content-panel, .hero-panel, .info-card, .spotlight-
   font-weight: 700;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  transition: opacity var(--motion-base) var(--ease-out), transform var(--motion-base) var(--ease-out);
 }
 
 .command-flash.is-shown {
@@ -3114,7 +3154,7 @@ body.command-open {
   background: rgba(140, 241, 213, 0.09);
   font-size: 0.84rem;
   font-weight: 600;
-  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+  transition: background var(--motion-base) var(--ease-out), border-color var(--motion-base) var(--ease-out), transform var(--motion-base) var(--ease-out);
 }
 
 .spotlight-card .inline-links .text-link {

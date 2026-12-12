@@ -12,18 +12,57 @@
     ".credibility-item",
     ".proof-item"
   ].join(",");
-  var revealTargets = Array.prototype.slice.call(document.querySelectorAll("[data-reveal]," + cardSelector));
+
+  /* A section that holds cards used to reveal AND have every card inside it
+     reveal too: two stacked fades and two stacked lifts on the same pixels,
+     with the inner delay fighting the outer one. Now a section that contains
+     cards hands the job down: its heading and footer reveal on their own, and
+     each card reveals once. */
+  function collectRevealTargets() {
+    var targets = [];
+    Array.prototype.forEach.call(document.querySelectorAll("[data-reveal]"), function(section) {
+      if (!section.querySelector(cardSelector)) {
+        targets.push(section);
+        return;
+      }
+      Array.prototype.forEach.call(section.children, function(child) {
+        if (!child.matches(cardSelector) && !child.querySelector(cardSelector)) targets.push(child);
+      });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll(cardSelector), function(card) {
+      targets.push(card);
+    });
+    return targets;
+  }
+  var revealTargets = collectRevealTargets();
   var counters = Array.prototype.slice.call(document.querySelectorAll("[data-count]"));
 
   document.documentElement.classList.add("has-js");
 
+  /* Pointer light, batched to one write per frame. Pointer events can arrive
+     faster than the display refreshes, and each one used to read layout and
+     restyle the card straight away. */
   if (finePointer.matches && !reduceMotion.matches) {
+    var glowCard = null;
+    var glowX = 0;
+    var glowY = 0;
+    var glowFrame = 0;
+
+    var paintGlow = function() {
+      glowFrame = 0;
+      if (!glowCard) return;
+      var rect = glowCard.getBoundingClientRect();
+      glowCard.style.setProperty("--glow-x", glowX - rect.left + "px");
+      glowCard.style.setProperty("--glow-y", glowY - rect.top + "px");
+    };
+
     document.addEventListener("pointermove", function(event) {
       var card = event.target && event.target.closest ? event.target.closest(cardSelector) : null;
       if (!card) return;
-      var rect = card.getBoundingClientRect();
-      card.style.setProperty("--glow-x", event.clientX - rect.left + "px");
-      card.style.setProperty("--glow-y", event.clientY - rect.top + "px");
+      glowCard = card;
+      glowX = event.clientX;
+      glowY = event.clientY;
+      if (!glowFrame) glowFrame = window.requestAnimationFrame(paintGlow);
     }, { passive: true });
   }
 
@@ -78,10 +117,31 @@
 
     visible.forEach(function(entry, index) {
       revealObserver.unobserve(entry.target);
-      entry.target.style.transitionDelay = Math.min(index, 5) * 60 + "ms";
-      entry.target.classList.add("reveal-visible");
+      reveal(entry.target, Math.min(index, 5) * 70);
     });
   }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
+
+  /* The reveal transition lives on a temporary class. It used to sit on the
+     cards permanently, together with an inline transition-delay that was
+     never cleared, so every later hover waited up to 300ms before the card
+     moved and ran on the slow reveal curve. Once the entrance is over the
+     card gets its own quick hover transitions back. */
+  function reveal(target, delay) {
+    var done = false;
+    var finish = function(event) {
+      if (done || (event && event.target !== target)) return;
+      done = true;
+      target.removeEventListener("transitionend", finish);
+      target.classList.remove("reveal-in");
+      target.style.removeProperty("--reveal-delay");
+    };
+
+    target.style.setProperty("--reveal-delay", delay + "ms");
+    target.classList.add("reveal-in", "reveal-visible");
+    target.classList.remove("reveal-pending");
+    target.addEventListener("transitionend", finish);
+    window.setTimeout(finish, delay + 900);
+  }
 
   revealTargets.forEach(function(target) {
     if (target.getBoundingClientRect().top <= window.innerHeight * 0.94) {
