@@ -149,6 +149,21 @@
     body.classList.remove("page-transitioning");
   });
 
+  /* Leaving through a view transition: the outgoing content goes out with
+     the root snapshot, which is exactly the viewport the visitor was looking
+     at. Left named, the outgoing #main (the whole page, at its own height)
+     would be morphed into the incoming #main's box. */
+  window.addEventListener("pageswap", function(event) {
+    if (!event.viewTransition) return;
+    var main = document.getElementById("main");
+    if (main) main.style.viewTransitionName = "none";
+  });
+  window.addEventListener("pageshow", function(event) {
+    /* Back-forward cache: the page comes back exactly as it was left. */
+    var main = document.getElementById("main");
+    if (event.persisted && main) main.style.removeProperty("view-transition-name");
+  });
+
   if (!toggle || !drawer || !overlay || !closeButton) {
     return;
   }

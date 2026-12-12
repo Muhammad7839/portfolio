@@ -345,9 +345,15 @@ assert(
   siteCssShared.includes('html[data-cosmos="on"] .site-galaxy'),
   'the flat galaxy should step aside only while the WebGL sky is actually running'
 );
-[ 'cosmosDepartToCamera', 'cosmosArriveFromDepth' ].forEach((name) => {
+[ 'cosmosDepartToCamera', 'viewFadeIn', 'contentArrive' ].forEach((name) => {
   assert(siteCssShared.includes(`@keyframes ${name}`), `site-shell.css should define the ${name} page-flight animation`);
 });
+/* The sky script runs after the incoming page is first painted, so a
+   transition rule gated on data-cosmos switches keyframes mid-flight and
+   restarts every animation. The choreography has to be decided up front. */
+assert(!/data-cosmos="on"\]::view-transition/.test(siteCssShared), 'view transition rules must not wait for the WebGL sky');
+assert(!cosmosJs.includes('Math.random()'), 'the sky must be seeded so every page shows the same field');
+assert(cosmosJs.includes('sessionStorage') && cosmosJs.includes('pageswap'), 'the sky should carry its position across a page change');
 assert(
   /@media \(prefers-reduced-motion: reduce\)[\s\S]*::view-transition-old\(root\)[\s\S]*animation: none !important/.test(siteCssShared),
   'the page-flight transition must be disabled under reduced motion'
