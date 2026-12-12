@@ -8,13 +8,18 @@
     return;
   }
 
+  /* lerp, not duration. A fixed-duration tween restarts its easing on every
+     wheel event, and a trackpad sends dozens of small ones, so the page kept
+     re-accelerating and trailed the fingers. lerp follows the target every
+     frame, which reads as direct. A multiplier of 1 keeps the distance per
+     notch the same as native scrolling instead of 14% short. */
   var lenis = new window.Lenis({
     autoRaf: true,
     anchors: true,
-    duration: 0.78,
+    lerp: 0.12,
     smoothWheel: true,
     syncTouch: false,
-    wheelMultiplier: 0.86,
+    wheelMultiplier: 1,
     allowNestedScroll: true,
     stopInertiaOnNavigate: true
   });
