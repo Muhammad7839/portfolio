@@ -279,16 +279,30 @@
      an empty edge. */
   var SPREAD = 2.6;
 
+  /* The same sky on every page. An unseeded random gave each page its own field,
+     so a page change cross-faded between two different skies and every star
+     on screen jumped. A fixed seed (mulberry32) makes the field identical
+     everywhere; carryOver() below keeps its motion continuous too. */
+  function seeded(seed) {
+    return function () {
+      seed = (seed + 0x6d2b79f5) | 0;
+      var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
   function starBuffer(count) {
+    var rand = seeded(7839);
     /* Two vertices per star: [x, y, z, seedA, seedB, end]. */
     var data = new Float32Array(count * 2 * 6);
     var at = 0;
     for (var i = 0; i < count; i++) {
-      var x = (Math.random() - 0.5) * 2 * SPREAD;
-      var y = (Math.random() - 0.5) * 2 * SPREAD;
-      var z = Math.random() * (Z_FAR - Z_NEAR);
-      var sa = Math.random();
-      var sb = Math.random();
+      var x = (rand() - 0.5) * 2 * SPREAD;
+      var y = (rand() - 0.5) * 2 * SPREAD;
+      var z = rand() * (Z_FAR - Z_NEAR);
+      var sa = rand();
+      var sb = rand();
       for (var end = 0; end < 2; end++) {
         data[at++] = x;
         data[at++] = y;
@@ -302,14 +316,15 @@
   }
 
   function heroBuffer(count) {
+    var rand = seeded(2026);
     var data = new Float32Array(count * 5);
     var at = 0;
     for (var i = 0; i < count; i++) {
-      data[at++] = (Math.random() - 0.5) * 2 * SPREAD;
-      data[at++] = (Math.random() - 0.5) * 2 * SPREAD;
-      data[at++] = Math.random() * (Z_FAR - Z_NEAR);
-      data[at++] = Math.random();
-      data[at++] = Math.random();
+      data[at++] = (rand() - 0.5) * 2 * SPREAD;
+      data[at++] = (rand() - 0.5) * 2 * SPREAD;
+      data[at++] = rand() * (Z_FAR - Z_NEAR);
+      data[at++] = rand();
+      data[at++] = rand();
     }
     return data;
   }
@@ -370,6 +385,8 @@
   var frame = 0;
   var running = false;
   var jumping = false;
+  var CLOCK_ORIGIN = performance.timeOrigin || Date.now() - performance.now();
+  var CARRY_KEY = "portfolio-cosmos-state";
 
   /* Read-only diagnostics, matching the flat galaxy's contract so motion
      regressions can be checked the same way. */
@@ -464,7 +481,10 @@
     leanX += (targetLeanX - leanX) * Math.min(1, delta * 2.6);
     leanY += (targetLeanY - leanY) * Math.min(1, delta * 2.6);
 
-    var seconds = now / 1000;
+    /* Wall-clock seconds, not this page's own clock, so the twinkle and the
+       nebula are in the same phase on both sides of a page change. Wrapped
+       at a day to stay precise as a 32-bit shader float. */
+    var seconds = ((CLOCK_ORIGIN + now) / 1000) % 86400;
     var aspect = Math.max(0.0001, width / Math.max(1, height));
 
     gl.clear(gl.COLOR_BUFFER_BIT);
@@ -623,9 +643,36 @@
    * drift on both sides of the freeze, so a third of a second of frozen
    * snapshot moves it by 0.05 units - nothing the eye can catch it on. The
    * sense of travel between pages comes from the page geometry instead
-   * (cosmosDepartToCamera / cosmosArriveFromDepth in site-shell.css), which is
+   * (cosmosDepartToCamera / contentArrive in site-shell.css), which is
    * a compositor animation and cannot stall.
    */
+  /* Hand the sky's position to the next page, and pick it up on arrival, so
+     the field the visitor leaves is the field they land in, a few hundredths
+     of a unit further on. Stale state (a tab reopened later) is ignored. */
+  function saveState() {
+    try {
+      window.sessionStorage.setItem(CARRY_KEY, JSON.stringify({
+        at: Date.now(), travel: travel, speed: speed, leanX: leanX, leanY: leanY
+      }));
+    } catch (error) { /* storage can be off; the sky just starts fresh */ }
+  }
+
+  function carryOver() {
+    var state = null;
+    try {
+      state = JSON.parse(window.sessionStorage.getItem(CARRY_KEY) || "null");
+    } catch (error) {
+      state = null;
+    }
+    if (!state || typeof state.travel !== "number") return;
+    var age = (Date.now() - state.at) / 1000;
+    if (!(age >= 0 && age < 10)) return;
+    travel = state.travel + DRIFT_SPEED * age;
+    speed = Math.max(DRIFT_SPEED, Math.min(MAX_SPEED, state.speed || DRIFT_SPEED));
+    leanX = targetLeanX = state.leanX || 0;
+    leanY = targetLeanY = state.leanY || 0;
+  }
+
   function jump() {
     if (jumping) return;
     jumping = true;
@@ -653,6 +700,7 @@
      clicked a link, used the keyboard, or pressed Back. */
   window.addEventListener("pageswap", function () {
     jump();
+    saveState();
   });
 
   /* A same-origin click is a jump. Anything that opens elsewhere, downloads,
@@ -703,7 +751,10 @@
   });
   /* Restored from the back-forward cache: land rather than stay in warp. */
   window.addEventListener("pageshow", land);
-  window.addEventListener("pagehide", stop);
+  window.addEventListener("pagehide", function () {
+    saveState();
+    stop();
+  });
 
   /* Someone can turn reduced motion on while the page is open. Honour it at
      once and hand the sky back to the flat fallback. */
@@ -716,6 +767,7 @@
   if (typeof reduceMotion.addEventListener === "function") reduceMotion.addEventListener("change", onMotionPreference);
   else if (typeof reduceMotion.addListener === "function") reduceMotion.addListener(onMotionPreference);
 
+  carryOver();
   resize();
   land();
   start();
