@@ -2589,18 +2589,11 @@ body[data-mode="debug"] :is(.content-panel, .hero-panel, .info-card, .spotlight-
   }
 }
 
-/* Spacecraft cursor idle glow so it reads as a living ship. */
+/* Spacecraft cursor glow. It used to pulse by animating drop-shadow, which
+   re-ran the filter every frame even with the pointer at rest; a steady glow
+   costs nothing once rasterised, and the thruster pulse keeps it alive. */
 .cursor-spacecraft {
-  animation: cursorGlowPulse 2.4s ease-in-out infinite alternate;
-}
-
-@keyframes cursorGlowPulse {
-  from {
-    filter: drop-shadow(0 0 5px rgba(140, 241, 213, 0.4));
-  }
-  to {
-    filter: drop-shadow(0 0 11px rgba(140, 241, 213, 0.85));
-  }
+  filter: drop-shadow(0 0 8px rgba(140, 241, 213, 0.6));
 }
 
 /* === Prominent certification verify links ========================== */
