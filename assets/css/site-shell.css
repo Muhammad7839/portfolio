@@ -3276,7 +3276,6 @@ body.command-open {
 .spotlight-card .inline-links {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: 0.55rem;
   margin-top: 0.9rem;
 }
