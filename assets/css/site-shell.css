@@ -1488,6 +1488,11 @@ body.portfolio-page .mobile-nav-close {
     margin-bottom: 0;
   }
 
+  /* The drawer header already shows the name; the panel copy repeated it. */
+  .mobile-nav-drawer .site-nav-panel .site-brand {
+    display: none;
+  }
+
   .mobile-nav-drawer .site-nav-panel {
     width: 100%;
   }
@@ -3165,6 +3170,11 @@ body.command-open {
   content: "↗";
   font-size: 0.9em;
   opacity: 0.8;
+}
+
+/* Links that already carry their own arrow were showing two (→ ↗). */
+.spotlight-card .text-link:has(> span[aria-hidden="true"])::after {
+  content: none;
 }
 
 .spotlight-card .text-link:hover,
