@@ -76,6 +76,9 @@
 html {
   scroll-behavior: smooth;
   background: var(--site-bg-deep);
+  /* Opening the command palette locks scrolling; on systems with visible
+     scrollbars that removed the bar and slid the page sideways. */
+  scrollbar-gutter: stable;
 }
 
 body {
@@ -589,12 +592,11 @@ html[data-cosmos="on"]::view-transition-new(page-content) {
 }
 
 body.portfolio-page {
-  transition: opacity var(--motion-fast) var(--ease-out), transform var(--motion-fast) var(--ease-out);
+  transition: opacity var(--motion-fast) var(--ease-out);
 }
 
 body.portfolio-page.page-transitioning {
   opacity: 0;
-  transform: translateY(8px);
 }
 
 body.portfolio-page #main {
@@ -882,13 +884,13 @@ body.portfolio-page #main > * {
 }
 
 /* Font Awesome arrives after first paint (it loads async from a CDN), so an
-   empty <i> used to have no width and the buttons grew when the glyphs
-   landed. Reserving the box keeps the hero buttons still on load. */
-.button-link > i,
-.button-link-secondary > i {
+   empty <i> used to have no width and buttons, the mobile menu toggle and
+   icon links grew when the glyphs landed. A 1em minimum box keeps them
+   still; min-width rather than width so a wider glyph is never clipped. */
+i[class*="fa-"] {
   display: inline-block;
   flex: none;
-  width: 1em;
+  min-width: 1em;
   text-align: center;
 }
 
@@ -2077,7 +2079,6 @@ body[data-mode="debug"] :is(.content-panel, .hero-panel, .info-card, .spotlight-
   border: 1px solid rgba(255, 255, 255, 0.36);
   border-radius: 6px;
   background: #000000;
-  backdrop-filter: blur(6px);
   box-shadow: 0 28px 80px rgba(0, 0, 0, 0.62);
   color: #ffffff;
 }
@@ -2303,6 +2304,10 @@ body[data-mode="debug"] :is(.content-panel, .hero-panel, .info-card, .spotlight-
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
+    /* Without this the shortened animations still sat out their delays, so
+       the headline stayed invisible for over half a second. */
+    animation-delay: 0s !important;
+    transition-delay: 0s !important;
   }
 
   body::after,
@@ -2431,27 +2436,30 @@ body[data-mode="debug"] :is(.content-panel, .hero-panel, .info-card, .spotlight-
 /* === Hero entrance + background/cursor life ======================== */
 /* Staggered reveal of the hero copy, playing right after the name types in. */
 .has-js .hero-copy-body > * {
-  animation: heroReveal 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: heroReveal 0.7s var(--ease-out) both;
 }
 
+/* A tight stagger: the copy arrives as one gesture and the buttons are
+   usable in about 0.9s. It used to finish at 1.78s, which on a fresh visit
+   read as the page still loading. */
 .has-js .hero-copy-body > .eyebrow {
-  animation-delay: 0.45s;
+  animation-delay: 0.08s;
 }
 
 .has-js .hero-copy-body > .hero-title {
-  animation-delay: 0.58s;
+  animation-delay: 0.08s;
 }
 
 .has-js .hero-copy-body > .hero-lead {
-  animation-delay: 0.8s;
+  animation-delay: 0.16s;
 }
 
 .has-js .hero-copy-body > .hero-actions {
-  animation-delay: 0.98s;
+  animation-delay: 0.24s;
 }
 
 .has-js .hero-visual {
-  animation: heroReveal 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both;
+  animation: heroReveal 0.8s var(--ease-out) 0.12s both;
 }
 
 @keyframes heroReveal {
@@ -2534,7 +2542,7 @@ body[data-mode="debug"] :is(.content-panel, .hero-panel, .info-card, .spotlight-
 }
 
 .has-js .hero-role {
-  animation: heroReveal 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.45s both;
+  animation: heroReveal 0.7s var(--ease-out) 0s both;
 }
 
 .hero-title-primary {
@@ -2638,6 +2646,12 @@ body[data-mode="debug"] :is(.content-panel, .hero-panel, .info-card, .spotlight-
   box-shadow: 0 0 10px 2px rgba(140, 241, 213, 0.6);
 }
 
+/* The SVG is drawn by script after first paint. Reserving its 1040x520
+   box stops the project cards below it jumping down by half a screen. */
+[data-constellation] {
+  aspect-ratio: 1040 / 520;
+}
+
 .constellation-svg {
   width: 100%;
   height: auto;
@@ -2724,6 +2738,11 @@ body[data-mode="debug"] :is(.content-panel, .hero-panel, .info-card, .spotlight-
   stroke-width: 2;
 }
 
+.constellation.is-offscreen .node-core,
+.github-live.is-offscreen .gh-star {
+  animation-play-state: paused;
+}
+
 @keyframes nodeTwinkle {
   0%, 100% { opacity: 0.5; }
   50% { opacity: 1; }
@@ -2748,6 +2767,11 @@ body[data-mode="debug"] :is(.content-panel, .hero-panel, .info-card, .spotlight-
 }
 
 .gh-panel {
+  /* Filled by three API calls after load; reserving roughly its final height
+     stops the page growing under the reader when the data lands. The
+     reservation is dropped if the panel ends up holding only the fallback
+     link, so it never sits there as an empty box. */
+  min-height: 23.5rem;
   position: relative;
   overflow: hidden;
   padding: clamp(1.2rem, 2.4vw, 1.9rem);
@@ -2756,6 +2780,16 @@ body[data-mode="debug"] :is(.content-panel, .hero-panel, .info-card, .spotlight-
   background: linear-gradient(180deg, rgba(16, 28, 48, 0.72), rgba(7, 14, 28, 0.84));
   box-shadow: var(--site-shadow);
   opacity: 0;
+}
+
+.gh-panel.is-ready:not(:has(.gh-log, .gh-starfield)) {
+  min-height: 0;
+}
+
+@media (max-width: 620px) {
+  .gh-panel {
+    min-height: 31.5rem;
+  }
 }
 
 .gh-panel.is-ready {
@@ -2972,8 +3006,7 @@ body[data-mode="debug"] :is(.content-panel, .hero-panel, .info-card, .spotlight-
   align-items: flex-start;
   justify-content: center;
   padding: 12vh 1rem 1rem;
-  background: rgba(2, 4, 9, 0.62);
-  backdrop-filter: blur(6px);
+  background: rgba(2, 4, 9, 0.74);
   opacity: 0;
   transition: opacity var(--motion-fast) var(--ease-out);
 }
