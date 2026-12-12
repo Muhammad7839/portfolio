@@ -130,15 +130,17 @@ const indexHtml = read('index.html');
   'Welcome to my universe.',
   'Where ideas become systems that run in the real world.',
   'hero-title-primary',
-  'data-count="11"',
+  'data-count="3"',
   'data-count="800"',
-  'data-count="14"',
+  'data-count="1"',
+  'data-count="50"',
+  'Shipped 11 production Java methods',
   'Where I’ve worked',
   'Anthropic Academy',
   'LaunchCode AI 101',
   'Agentic Engineer',
-  'PSEGLI Challenge',
-  '14+ modules',
+  'PSEG Long Island Innovation Challenge',
+  '1st of 15 teams',
   'Zowe Client Java SDK',
   'FitGPT',
   'SolarShare',
@@ -456,7 +458,7 @@ const experienceOrder = [
   'Flutter Developer Intern',
   'AI4ALL Ignite Fellow',
   'Tech Fellow at CodePath',
-  'Backend Developer Intern at FinTrack',
+  'Backend Developer (Contract)',
   'Help Desk Technician at Farmingdale State College'
 ];
 experienceOrder.forEach((entry) => {
@@ -487,7 +489,10 @@ const educationHtml = read('education.html');
 const projectsHtml = read('projects.html');
 assert(!projectsHtml.includes('Live deployment temporarily unavailable'), 'projects page should not advertise an unavailable SolarShare deployment');
 assert(projectsHtml.includes('<details class="more-projects">'), 'secondary projects should use an accessible disclosure');
-assert(projectsHtml.includes('More projects — 7 additional builds'), 'project disclosure should describe its contents');
+// The summary count must match the cards inside the disclosure, so it can't drift again.
+const moreProjects = projectsHtml.slice(projectsHtml.indexOf('<details class="more-projects">'), projectsHtml.indexOf('</details>'));
+const moreProjectCount = (moreProjects.match(/<article class="spotlight-card/g) || []).length;
+assert(moreProjects.includes(`More projects — ${moreProjectCount} additional builds`), 'project disclosure should describe its contents');
 const topProjectSection = projectsHtml.slice(0, projectsHtml.indexOf('<details class="more-projects">'));
 ['Role', 'Built', 'Verified'].forEach((label) => {
   assert((topProjectSection.match(new RegExp(`<dt>${label}<\\/dt>`, 'g')) || []).length === 4, `top four projects should each use ${label}`);
