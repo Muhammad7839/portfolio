@@ -1219,6 +1219,16 @@ body.home-page.hero-copy-visible .home-shell > :not(.hero-panel) {
 
 .skill-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+
+/* Skill categories hold very different numbers of chips, so equal-height
+   rows left the shorter cards half empty. Each column is its own stack and
+   every card is exactly as tall as its chips. */
+.skill-col {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
 }
 
 .spotlight-card,
@@ -1379,6 +1389,18 @@ body.portfolio-page .mobile-nav-close {
   .quick-grid {
     grid-template-columns: 1fr;
   }
+
+  /* One column: drop the stacks and show the categories in their original
+     order (Languages, Frameworks, AI and ML, Databases, Testing). */
+  .skill-col {
+    display: contents;
+  }
+
+  .skill-col:first-child > :nth-child(1) { order: 1; }
+  .skill-col:last-child > :nth-child(1) { order: 2; }
+  .skill-col:first-child > :nth-child(2) { order: 3; }
+  .skill-col:last-child > :nth-child(2) { order: 4; }
+  .skill-col:first-child > :nth-child(3) { order: 5; }
 
   .hero-title {
     max-width: 12ch;
