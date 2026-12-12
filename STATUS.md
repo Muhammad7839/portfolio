@@ -66,7 +66,7 @@ Get the exact GitHub and Postman credential names from the owner, then add them 
 ### 8. Facts a newcomer would guess wrong
 
 - The live branch is `gh-pages`. Pages runs from it, not from main.
-- There is no `.nojekyll` file, so Markdown files at the root without front matter (README.md, this file) are published as-is at the site URL.
+- There is no `.nojekyll` file, so Markdown files at the root without front matter, such as README.md, are published as-is at the site URL. STATUS.md is the exception: `_config.yml` excludes it, so it stays in the repo but is not published.
 - Headless Chrome here draws WebGL in software, so frame gaps of about 55 to 85ms are a floor of the test environment, not of the site.
 - Chrome won't prerender while any DevTools or automation session is attached. To check prerender, use plain Chrome with no CDP attached.
 - More projects is a `<details>` element. Its cards stay unlaid out until it opens, which is why the star map has to open it before scrolling.
@@ -122,6 +122,14 @@ Token rules, verbatim from the owner:
 ---
 
 ## PART B: Session log (newest on top)
+
+### 2026-12-12 (later)
+
+- Agent: Claude Code, cloud session. Model: not written here, because this environment doesn't allow model identifiers in pushed files. Effort: mid tier, as the owner set.
+- What changed: STATUS.md is excluded from the published site through a new `_config.yml` (606b00d), and the open-question row records the decision. Section 8 now notes the exclusion.
+- Test state: `npm test` passes, and the Pages build passed on 606b00d. Whether imranabdullah.me/STATUS.md returns 404 isn't verified from the cloud container; the owner checks it in a browser.
+- What was NOT changed: everything outside STATUS.md and `_config.yml`.
+- Resume point: section 4, the GitHub and Postman credential names.
 
 ### 2026-12-12
 
