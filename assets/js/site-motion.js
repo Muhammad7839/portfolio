@@ -82,7 +82,10 @@
       if (!start) start = now;
       var progress = Math.min((now - start) / duration, 1);
       var eased = 1 - Math.pow(1 - progress, 3);
-      element.textContent = Math.round(target * eased) + suffix;
+      var text = Math.round(target * eased) + suffix;
+      /* Write only when the number actually changes; "3" changes three
+         times in 2.5s and should not relayout the strip on every frame. */
+      if (element.textContent !== text) element.textContent = text;
       if (progress < 1) window.requestAnimationFrame(step);
     }
 
@@ -143,13 +146,30 @@
     window.setTimeout(finish, delay + 900);
   }
 
-  revealTargets.forEach(function(target) {
-    if (target.getBoundingClientRect().top <= window.innerHeight * 0.94) {
+  /* All the measuring first, then all the class changes. Interleaving them
+     made the browser recalculate layout once per card on load. */
+  var fold = window.innerHeight * 0.94;
+  var aboveFold = revealTargets.map(function(target) {
+    return target.getBoundingClientRect().top <= fold;
+  });
+  revealTargets.forEach(function(target, index) {
+    if (aboveFold[index]) {
       target.classList.add("reveal-visible");
       return;
     }
     target.classList.add("reveal-pending");
     revealObserver.observe(target);
+  });
+
+  /* Infinite twinkles keep repainting even when scrolled far away. Pause
+     them while their section is off screen. */
+  var ambientObserver = new IntersectionObserver(function(entries) {
+    entries.forEach(function(entry) {
+      entry.target.classList.toggle("is-offscreen", !entry.isIntersecting);
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".constellation, .github-live"), function(section) {
+    ambientObserver.observe(section);
   });
 })();
 

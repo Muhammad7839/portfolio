@@ -163,7 +163,7 @@
     if (overlay.hidden) return;
     overlay.classList.remove("is-open");
     document.body.classList.remove("command-open");
-    window.setTimeout(function () { overlay.hidden = true; }, 180);
+    window.setTimeout(function () { overlay.hidden = true; }, 160);
     setBackgroundInert(false);
     if (lastFocus && lastFocus.focus) lastFocus.focus();
   }

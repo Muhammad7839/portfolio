@@ -135,11 +135,13 @@
         return; /* browser cross-fades the navigation natively */
       }
 
+      /* Fallback for browsers without view transitions. The fade starts
+         and the navigation starts in the same moment: the old page stays on
+         screen while the next one loads, so nothing waits on the fade. It
+         used to hold every click for 180ms first. */
       event.preventDefault();
-      body.classList.add("page-transitioning");
-      window.setTimeout(function() {
-        window.location.assign(destination.href);
-      }, reduceMotion.matches ? 0 : 180);
+      if (!reduceMotion.matches) body.classList.add("page-transitioning");
+      window.location.assign(destination.href);
     });
   });
 

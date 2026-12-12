@@ -161,7 +161,11 @@
     canvas.style.height = height + "px";
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     seedStars();
-    draw(0, 0);
+    /* Paint now only if the WebGL sky is not running. At startup it never
+       is yet, but site-cosmos.js runs straight after this file, so the first
+       real frame decides; drawing here meant every visit painted the full
+       flat sky once just to hide it a moment later. */
+    if (initialised && document.documentElement.getAttribute("data-cosmos") !== "on") draw(0, 0);
   }
 
   function scheduleResize() {
@@ -499,7 +503,14 @@
     start();
   });
 
+  var initialised = false;
   buildPlanets();
   resize();
+  initialised = true;
+  /* First paint of the flat sky waits one frame, by which point the WebGL
+     sky has either taken over or stood down. */
+  window.requestAnimationFrame(function() {
+    if (document.documentElement.getAttribute("data-cosmos") !== "on") draw(0, 0);
+  });
   start();
 })();
