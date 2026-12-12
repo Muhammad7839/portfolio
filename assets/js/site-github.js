@@ -108,6 +108,14 @@
     return fetch(url).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
   }
 
+  /* A page prerendered on hover may never be opened, and the API allows
+     sixty requests an hour per visitor, so ask only once it is shown. */
+  function whenShown(run) {
+    if (document.prerendering) document.addEventListener("prerenderingchange", run, { once: true });
+    else run();
+  }
+
+  whenShown(function () {
   Promise.all([
     json("https://api.github.com/users/" + USER),
     json("https://api.github.com/users/" + USER + "/events/public?per_page=100"),
@@ -149,5 +157,6 @@
     render(data);
   }).catch(function () {
     fallback();
+  });
   });
 })();

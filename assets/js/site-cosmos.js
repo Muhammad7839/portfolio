@@ -771,6 +771,18 @@
   resize();
   land();
   start();
+
+  /* Prerendered on hover (see the speculation rules in each page's head):
+     the script ran while the page was hidden, so start() waited and the
+     carried state is from then. At activation, before the first frame the
+     view transition captures, pick the state up again and draw once, so the
+     incoming snapshot already holds this sky, in the right place. */
+  document.addEventListener("prerenderingchange", function () {
+    carryOver();
+    previous = 0;
+    if (diagnostics.sized || resize()) drawFrame(performance.now());
+    start();
+  });
   /* Some browsers report a zero viewport until the first paint; ask once more
      after layout so the field is built at the right density either way. */
   window.requestAnimationFrame(resize);
