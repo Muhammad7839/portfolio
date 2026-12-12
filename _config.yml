@@ -1,0 +1,3 @@
+# GitHub Pages (Jekyll) build settings. STATUS.md stays in the repo but is not published.
+exclude:
+  - STATUS.md

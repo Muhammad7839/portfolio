@@ -80,7 +80,7 @@ Get the exact GitHub and Postman credential names from the owner, then add them 
 | When the HTTPS certificate will be fixed on GitHub's side | Muhammad | No change to the site |
 | New resume PDF | Muhammad | Current assets/resume.pdf stays |
 | Should the two older CodePath lines on Education go, now that the entry is the Tech Fellow record? | Muhammad | Keep them |
-| Should STATUS.md be kept off the public site? | Muhammad | It is published with the site |
+| Should STATUS.md be kept off the public site? | Muhammad | Resolved 2026-12-12: owner decided to hide it from the site and keep it in the repo. Done with an `exclude` entry in `_config.yml`. |
 
 ### 10. Working agreements
 
