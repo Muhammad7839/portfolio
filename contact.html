@@ -82,12 +82,15 @@
 
   <script src="assets/js/site-nav.js?v=20261212g" defer></script>
   <script src="assets/js/site-command.js?v=20261212g" defer></script>
-  <script src="assets/js/site-galaxy.js?v=20261212g" defer></script>
-  <script src="assets/js/site-cosmos.js?v=20261212g" defer blocking="render"></script>
   <script src="assets/vendor/lenis/lenis.min.js" defer></script>
   <script src="assets/js/site-scroll.js?v=20261212g" defer></script>
   <script src="assets/js/site-motion.js?v=20261212g" defer></script>
   <script src="assets/js/site-cursor.js?v=20261212g" defer></script>
   <script src="assets/js/site-explore.js?v=20261212g" defer></script>
+  <!-- The sky runs as soon as it arrives, ahead of the deferred scripts, so the
+       first frame a page change captures already holds it. Deferred, it could
+       run after that frame, and the stars blinked out mid-transition. -->
+  <script src="assets/js/site-galaxy.js?v=20261212g" blocking="render"></script>
+  <script src="assets/js/site-cosmos.js?v=20261212g" blocking="render"></script>
 </body>
 </html>
