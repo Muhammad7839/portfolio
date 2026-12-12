@@ -48,14 +48,28 @@
     return "";
   }
 
+  /* The loop only runs while the ring is still catching up. It used to run
+     forever, writing two transforms every frame even with the mouse parked,
+     which kept style recalculation busy for the whole visit. */
   function renderRing() {
     ringX += (targetX - ringX) * 0.14;
     ringY += (targetY - ringY) * 0.14;
     shipX += (targetX - shipX) * 0.6;
     shipY += (targetY - shipY) * 0.6;
+
+    var settled = Math.abs(targetX - ringX) < 0.1 && Math.abs(targetY - ringY) < 0.1;
+    if (settled) {
+      ringX = shipX = targetX;
+      ringY = shipY = targetY;
+    }
+
     ring.style.transform = "translate3d(" + ringX + "px," + ringY + "px,0) translate(-50%,-50%)";
     ship.style.transform = "translate3d(" + shipX + "px," + shipY + "px,0) translate(-50%,-50%)";
-    frameId = window.requestAnimationFrame(renderRing);
+    frameId = settled ? 0 : window.requestAnimationFrame(renderRing);
+  }
+
+  function wake() {
+    if (!frameId) frameId = window.requestAnimationFrame(renderRing);
   }
 
   function move(event) {
@@ -73,8 +87,13 @@
 
     lastX = event.clientX;
     lastY = event.clientY;
-    ship.dataset.state = state;
-    ring.dataset.state = state;
+    wake();
+    /* Only touch the attributes when the state changes, so plain movement
+       does not restyle the cursor on every event. */
+    if (ship.dataset.state !== state) {
+      ship.dataset.state = state;
+      ring.dataset.state = state;
+    }
 
     if (state === "native") {
       body.removeAttribute("data-custom-cursor");
@@ -83,7 +102,7 @@
       return;
     }
 
-    body.setAttribute("data-custom-cursor", "true");
+    if (!body.hasAttribute("data-custom-cursor")) body.setAttribute("data-custom-cursor", "true");
     ship.classList.add("is-visible");
     ring.classList.add("is-visible");
   }
@@ -96,6 +115,7 @@
 
   function destroy() {
     window.cancelAnimationFrame(frameId);
+    frameId = -1;
     document.removeEventListener("pointermove", move);
     document.removeEventListener("mouseleave", hide);
     window.removeEventListener("blur", hide);
@@ -110,5 +130,5 @@
   reduceMotion.addEventListener("change", function(event) {
     if (event.matches) destroy();
   });
-  frameId = window.requestAnimationFrame(renderRing);
+  wake();
 })();
