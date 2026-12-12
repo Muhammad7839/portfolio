@@ -172,6 +172,13 @@
       event.preventDefault();
       var card = document.getElementById(n.id);
       if (!card) return;
+      /* A star whose card sits in the collapsed "More projects" list opens
+         that list first, so there is a laid-out card to scroll to. */
+      var fold = card.closest("details");
+      if (fold && !fold.open) {
+        fold.open = true;
+        if (window.__lenisInstance && typeof window.__lenisInstance.resize === "function") window.__lenisInstance.resize();
+      }
       var lenis = window.__lenisInstance;
       if (lenis && typeof lenis.scrollTo === "function") {
         /* Centre the card, going through Lenis so every star reliably scrolls
