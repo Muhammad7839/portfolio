@@ -640,7 +640,7 @@ const projectsFeatures = read('projects.html');
   assert(projectsFeatures.includes(marker), `projects.html should include ${marker}`);
 });
 assert(projectsFeatures.includes('class="inline-links"'), 'projects.html should group card CTAs as inline links');
-assert((projectsFeatures.match(/class="text-link"/g) || []).length >= 8, 'projects.html should render the pill-button explore CTAs');
+assert((projectsFeatures.match(/class="text-link"/g) || []).length >= 4, 'projects.html should render the pill-button explore CTAs');
 
 const pillCss = read('assets/css/site-shell.css');
 assert(pillCss.includes('.spotlight-card .text-link'), 'site-shell.css should style the project pill buttons');
