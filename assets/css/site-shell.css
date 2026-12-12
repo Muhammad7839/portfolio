@@ -187,6 +187,12 @@ a {
   background: rgba(125, 249, 208, 0.25);
 }
 
+/* Browser-drawn surfaces carry the palette too. */
+html {
+  scrollbar-color: rgba(140, 241, 213, 0.26) transparent;
+  caret-color: var(--site-accent);
+}
+
 [data-site-nav] {
   display: contents;
 }
@@ -589,6 +595,29 @@ html[data-cosmos="on"]::view-transition-new(page-content) {
   ::view-transition-new(root) {
     animation: none !important;
   }
+}
+
+/* The one authored moment of a page change: the sidebar's current-page pill
+   glides from the item you left to the item you chose while the content
+   swaps around it. Desktop only, where the sidebar is on screen, and only
+   one element ever carries the name, so the transition can't be cancelled
+   by a duplicate. */
+@media (min-width: 769px) and (prefers-reduced-motion: no-preference) {
+  #sidebar .site-nav-link.is-active {
+    view-transition-name: nav-current;
+  }
+}
+
+::view-transition-group(nav-current) {
+  animation-duration: 0.38s;
+  animation-timing-function: var(--ease-out);
+}
+
+::view-transition-old(nav-current),
+::view-transition-new(nav-current) {
+  height: 100%;
+  animation-duration: 0.38s;
+  animation-timing-function: var(--ease-out);
 }
 
 body.portfolio-page {
@@ -1805,10 +1834,7 @@ body.portfolio-page .mobile-nav-close {
   .timeline-card,
   .skill-card,
   .info-card {
-    transition:
-      transform var(--motion-base) var(--ease-out),
-      border-color var(--motion-base) var(--ease-out),
-      box-shadow var(--motion-base) var(--ease-out);
+    transition: transform var(--motion-base) var(--ease-out);
   }
 
   .spotlight-card:hover,
@@ -1817,10 +1843,72 @@ body.portfolio-page .mobile-nav-close {
   .timeline-card:hover,
   .skill-card:hover,
   .info-card:hover {
-    border-color: rgba(140, 241, 213, 0.3);
-    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.46), 0 0 0 1px rgba(140, 241, 213, 0.07);
     transform: translateY(-3px);
   }
+
+  /* The mint edge and inner light are painted once on ::after and only
+     faded in, so a hover costs a compositor opacity change instead of
+     repainting a 70px shadow on every frame. */
+  :is(.spotlight-card, .quick-card, .timeline-card, .skill-card, .info-card):hover::after,
+  .spotlight-card:focus-within::after {
+    opacity: 1;
+  }
+
+  /* Timeline bullets light up top to bottom when you rest on a role. */
+  .timeline-card .check-list li::before {
+    transition: transform var(--motion-base) var(--ease-out);
+  }
+
+  .timeline-card:hover .check-list li::before {
+    transform: scale(1.3);
+  }
+
+  .timeline-card:hover .check-list li:nth-child(2)::before { transition-delay: 40ms; }
+  .timeline-card:hover .check-list li:nth-child(3)::before { transition-delay: 80ms; }
+  .timeline-card:hover .check-list li:nth-child(4)::before { transition-delay: 120ms; }
+  .timeline-card:hover .check-list li:nth-child(n + 5)::before { transition-delay: 160ms; }
+
+  /* Skill chips are labels, not buttons, so they answer the pointer without
+     lifting the way clickable things do: the edge warms and the icon leans in. */
+  .pill-list li::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border: 1px solid rgba(140, 241, 213, 0.32);
+    border-radius: inherit;
+    background: rgba(140, 241, 213, 0.05);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--motion-base) var(--ease-out);
+  }
+
+  .pill-list li i {
+    transition: transform var(--motion-base) var(--ease-out);
+  }
+
+  .pill-list li:hover::after {
+    opacity: 1;
+  }
+
+  .pill-list li:hover i {
+    transform: scale(1.14);
+  }
+}
+
+:is(.spotlight-card, .quick-card, .timeline-card, .skill-card, .info-card)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(140, 241, 213, 0.26);
+  border-radius: inherit;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 0 40px rgba(140, 241, 213, 0.05);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--motion-base) var(--ease-out);
+}
+
+.pill-list li {
+  position: relative;
 }
 
 /* The spacecraft replaces the native cursor only when precise input is available. */
@@ -2762,13 +2850,17 @@ body[data-mode="debug"] :is(.content-panel, .hero-panel, .info-card, .spotlight-
   50% { opacity: 1; }
 }
 
-.spotlight-card.card-flash {
-  animation: cardFlash 1.7s ease;
+/* Clicking a star flashes its card. The bright ring is painted once and
+   faded out, rather than animating box-shadow frame by frame. */
+.spotlight-card.card-flash::after {
+  border: 2px solid rgba(140, 241, 213, 0.75);
+  box-shadow: inset 0 0 46px rgba(140, 241, 213, 0.3);
+  animation: cardFlash 1.7s var(--ease-out);
 }
 
 @keyframes cardFlash {
-  0% { box-shadow: 0 0 0 2px rgba(140, 241, 213, 0.75), 0 0 46px rgba(140, 241, 213, 0.42); }
-  100% { box-shadow: 0 0 0 0 rgba(140, 241, 213, 0); }
+  from { opacity: 1; }
+  to { opacity: 0; }
 }
 
 @media (max-width: 640px) {
