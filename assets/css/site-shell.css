@@ -98,7 +98,10 @@ body::after {
     radial-gradient(ellipse at 72% 18%, rgba(255, 255, 255, 0.075), transparent 27%),
     radial-gradient(ellipse at 22% 64%, rgba(255, 255, 255, 0.055), transparent 31%),
     radial-gradient(circle at 52% 92%, rgba(255, 255, 255, 0.035), transparent 24%);
-  filter: blur(22px);
+  /* No filter here. A 22px blur on a layer 124% of the viewport had to be
+     recomputed on every frame of the breathe animation, behind a sky that
+     also changes every frame. The radial gradients already fade to
+     transparent, so the blur bought nothing the eye could see. */
   opacity: 0.9;
   animation: galaxyBreathe 26s ease-in-out infinite alternate;
 }
@@ -218,9 +221,11 @@ a {
   height: 100vh;
   padding: 2rem 1.15rem 1.4rem;
   background:
-    linear-gradient(180deg, rgba(15, 26, 44, 0.92) 0%, rgba(7, 13, 25, 0.9) 100%);
+    linear-gradient(180deg, rgba(15, 26, 44, 0.95) 0%, rgba(7, 13, 25, 0.94) 100%);
   border-right: 1px solid var(--site-surface-border);
-  backdrop-filter: blur(20px);
+  /* No backdrop-filter: the sky behind the sidebar changes every frame, so a
+     blur here was a full-height re-blur per frame for a panel that is
+     already almost opaque. */
   z-index: 1000;
 }
 
@@ -1020,7 +1025,6 @@ body.home-page.hero-copy-visible .home-shell > :not(.hero-panel) {
      14 discrete repaints that stuttered while the galaxy canvas initialised.
      Slow, steady (linear) pace so it reads as the name being written. */
   animation: heroNameType 2.5s linear both;
-  will-change: clip-path;
 }
 
 @keyframes heroNameType {
@@ -1370,10 +1374,9 @@ body.portfolio-page .mobile-nav-close {
     padding: 0.75rem 1rem;
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 999px;
-    background: rgba(7, 14, 27, 0.9);
+    background: rgba(7, 14, 27, 0.95);
     color: var(--site-text);
     box-shadow: 0 16px 32px rgba(0, 0, 0, 0.3);
-    backdrop-filter: blur(18px);
     z-index: 1200;
     cursor: pointer;
   }
@@ -1821,8 +1824,7 @@ body[data-custom-cursor] :is(iframe, embed, object, canvas) {
 }
 
 .site-cursor-ring[data-state="inspect"] {
-  width: 58px;
-  height: 58px;
+  scale: 1.53;
   border-color: rgba(255, 255, 255, 0.62);
   box-shadow: 0 0 22px rgba(140, 241, 213, 0.2);
   opacity: 0.95;
@@ -1837,7 +1839,7 @@ body[data-custom-cursor] :is(iframe, embed, object, canvas) {
   color: #ffffff;
   filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.4));
   transform: translate(-50%, -50%) rotate(var(--ship-rotation, 45deg));
-  transition: transform 0.12s linear;
+  transition: transform 0.12s linear, scale 0.18s ease;
 }
 
 .site-cursor-halo[data-state="action"] .cursor-spacecraft,
@@ -1846,8 +1848,7 @@ body[data-custom-cursor] :is(iframe, embed, object, canvas) {
 }
 
 .site-cursor-halo[data-state="inspect"] .cursor-spacecraft {
-  width: 28px;
-  height: 28px;
+  scale: 1.12;
 }
 
 .cursor-thruster-trail {
@@ -1900,12 +1901,10 @@ body[data-custom-cursor] :is(iframe, embed, object, canvas) {
 
 @keyframes cursorThrusterPulse {
   from {
-    filter: blur(0);
     transform: translateX(-50%) scale(0.72);
   }
 
   to {
-    filter: blur(0.7px);
     transform: translateX(-50%) scale(1.12);
   }
 }
@@ -2339,13 +2338,15 @@ body[data-mode="debug"] :is(.content-panel, .hero-panel, .info-card, .spotlight-
   width: 45%;
   height: 100%;
   background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.4), transparent);
-  transform: skewX(-18deg);
-  transition: left 0.6s ease;
+  /* Moved with transform so the sweep never touches layout. 455% of its own
+     45% width carries it from -75% to past the right edge. */
+  transform: translateX(0) skewX(-18deg);
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
   pointer-events: none;
 }
 
 .button-link:hover::after {
-  left: 130%;
+  transform: translateX(455%) skewX(-18deg);
 }
 
 /* === Hero tagline shine + cursor reticle =========================== */
@@ -2411,13 +2412,11 @@ body[data-mode="debug"] :is(.content-panel, .hero-panel, .info-card, .spotlight-
 @keyframes heroReveal {
   from {
     opacity: 0;
-    transform: translateY(22px);
-    filter: blur(7px);
+    transform: translate3d(0, 18px, 0);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
-    filter: blur(0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
@@ -2505,10 +2504,14 @@ body[data-mode="debug"] :is(.content-panel, .hero-panel, .info-card, .spotlight-
 }
 
 .hero-name-ship {
+  /* The flight track spans the whole name. The track itself moves with
+     transform, so translateX(100%) carries the ship exactly one name-width
+     across. It used to animate `left`, which re-ran layout on every frame of
+     an animation that never stops, and nudged the line it sits on. */
   position: absolute;
   top: -0.14em;
   left: 0;
-  width: 15px;
+  right: 0;
   height: 15px;
   color: #8cf1d5;
   pointer-events: none;
@@ -2518,35 +2521,42 @@ body[data-mode="debug"] :is(.content-panel, .hero-panel, .info-card, .spotlight-
 
 .hero-name-ship svg {
   display: block;
-  width: 100%;
-  height: 100%;
+  width: 15px;
+  height: 15px;
   filter: drop-shadow(0 0 6px rgba(140, 241, 213, 0.9));
+  transform: rotate(90deg);
+  animation: nameShipTurn 7s ease-in-out 2.7s infinite;
 }
 
 @keyframes nameShipFly {
   0% {
-    left: -8px;
     opacity: 0;
-    transform: rotate(90deg);
+    transform: translate3d(-8px, 0, 0);
   }
   7% {
     opacity: 1;
   }
-  45% {
-    left: 100%;
-    opacity: 1;
-    transform: rotate(90deg);
-  }
+  45%,
   50% {
-    left: 100%;
-    transform: rotate(-90deg);
+    opacity: 1;
+    transform: translate3d(100%, 0, 0);
   }
   93% {
     opacity: 1;
   }
   100% {
-    left: -8px;
     opacity: 0;
+    transform: translate3d(-8px, 0, 0);
+  }
+}
+
+@keyframes nameShipTurn {
+  0%,
+  45% {
+    transform: rotate(90deg);
+  }
+  50%,
+  100% {
     transform: rotate(-90deg);
   }
 }
@@ -2883,12 +2893,11 @@ body[data-mode="debug"] :is(.content-panel, .hero-panel, .info-card, .spotlight-
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--site-surface-border);
   border-radius: 999px;
-  background: rgba(7, 14, 27, 0.86);
+  background: rgba(7, 14, 27, 0.94);
   color: var(--site-muted);
   font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
-  backdrop-filter: blur(10px);
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
   transition: color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
 }
